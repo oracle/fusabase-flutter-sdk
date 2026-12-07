@@ -218,6 +218,7 @@ class StorageHelper {
     globals.LogLevel logLevel,
     String? accessToken, [
     String path = "",
+    Object? timeExpires,
   ]) async {
     dynamic response;
     dynamic result;
@@ -229,12 +230,16 @@ class StorageHelper {
     }
     String reqUrl =
         "${baseURI}${globals.getpreauthRESTEP}?apiKey=${config.appID}";
-    final body = jsonEncode({
+    final requestBody = <String, dynamic>{
       "bucket": bucket,
       "path": path, //fullPath
       "metadata": {},
       "access_type": "ObjectRead", //for getDownloadURL
-    });
+    };
+    if (timeExpires != null) {
+      requestBody["timeExpires"] = _normalizeExpiryTime(timeExpires);
+    }
+    final body = jsonEncode(requestBody);
     try {
       response = await postWithRetry(
         client,
@@ -273,6 +278,30 @@ class StorageHelper {
     }
 
     return result;
+  }
+
+  static String _normalizeExpiryTime(Object timeExpires) {
+    DateTime expiry;
+    if (timeExpires is DateTime) {
+      expiry = timeExpires;
+    } else if (timeExpires is String) {
+      try {
+        expiry = DateTime.parse(timeExpires);
+      } on FormatException {
+        throw Utils.storageErrorHandler(
+          400,
+          "Invalid download URL expiry time",
+          StackTrace.current,
+        );
+      }
+    } else {
+      throw Utils.storageErrorHandler(
+        400,
+        "Invalid download URL expiry time",
+        StackTrace.current,
+      );
+    }
+    return expiry.toUtc().toIso8601String();
   }
 
   /// @nodoc

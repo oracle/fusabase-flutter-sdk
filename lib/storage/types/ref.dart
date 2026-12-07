@@ -150,14 +150,20 @@ class Reference {
 
   /// Retrieves the download URL for the object.
   ///
+  /// [timeExpires] is an optional expiry time as a [DateTime] or date-time
+  /// string. It is sent to the service as an RFC3339 UTC value.
+  ///
   /// Returns: A Future that resolves to the download URL string.
   ///
   ///
   /// Example:
   /// ```dart
   /// String url = await ref.getDownloadURL();
+  /// String expiringUrl = await ref.getDownloadURL(
+  ///   DateTime.utc(2027, 1, 1),
+  /// );
   /// ```
-  Future<String> getDownloadURL() async {
+  Future<String> getDownloadURL([Object? timeExpires]) async {
     FusabaseAuth auth = FusabaseAuth.instanceFor(app: storage.app);
     String? accessToken = await getAccessToken(auth);
 
@@ -169,6 +175,7 @@ class Reference {
       __logLevel,
       accessToken,
       fullPath,
+      timeExpires,
     );
 
     return data["URL"];
